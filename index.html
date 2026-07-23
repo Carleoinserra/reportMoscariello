@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Report SecOps di vulnerability assessment e piano di remediation">
+  <title>Report SecOps — Vulnerability Assessment</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-alt: #eef3f9;
+      --text: #182334;
+      --muted: #607086;
+      --line: #d8e1ec;
+      --navy: #102d4f;
+      --blue: #1f5f99;
+      --blue-soft: #dcecf9;
+      --p1: #a3262a;
+      --p1-soft: #f9dddd;
+      --p2: #a45a00;
+      --p2-soft: #fff0d3;
+      --p3: #35653e;
+      --p3-soft: #e0f1e3;
+      --risk: #b73b43;
+      --cost: #276a9c;
+      --max: 1180px;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.62;
+    }
+    a { color: inherit; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: .92em;
+    }
+    .skip-link {
+      position: absolute;
+      top: -60px;
+      left: 16px;
+      padding: 10px 14px;
+      background: white;
+      z-index: 100;
+      border-radius: 8px;
+    }
+    .skip-link:focus { top: 12px; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(16,45,79,.96);
+      color: white;
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,.12);
+    }
+    .topbar-inner {
+      max-width: var(--max);
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 12px 22px;
+    }
+    .brand { font-weight: 750; letter-spacing: .02em; }
+    .nav-toggle {
+      display: none;
+      border: 1px solid rgba(255,255,255,.3);
+      color: white;
+      background: transparent;
+      padding: 7px 10px;
+      border-radius: 9px;
+    }
+    .topnav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: .84rem;
+    }
+    .topnav a {
+      text-decoration: none;
+      color: #dce9f7;
+      padding: 6px 9px;
+      border-radius: 8px;
+    }
+    .topnav a:hover, .topnav a.active { background: rgba(255,255,255,.13); color: white; }
+
+    .hero {
+      background:
+        radial-gradient(circle at 90% 15%, rgba(54,127,184,.32), transparent 34%),
+        linear-gradient(135deg, #0b2039 0%, #123e68 62%, #1f5f99 100%);
+      color: white;
+      padding: 76px 22px 62px;
+    }
+    .hero-inner { max-width: var(--max); margin: auto; }
+    .classification {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px;
+      border: 1px solid rgba(255,255,255,.28);
+      background: rgba(255,255,255,.08);
+      border-radius: 999px;
+      font-size: .82rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .hero h1 {
+      margin: 20px 0 8px;
+      max-width: 900px;
+      font-size: clamp(2.2rem, 6vw, 4.9rem);
+      line-height: 1.02;
+      letter-spacing: -.045em;
+    }
+    .hero .subtitle {
+      max-width: 780px;
+      margin: 0;
+      color: #d9e9f7;
+      font-size: clamp(1.02rem, 2vw, 1.28rem);
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      margin-top: 28px;
+      color: #d9e9f7;
+      font-size: .92rem;
+    }
+
+    main { max-width: var(--max); margin: auto; padding: 38px 22px 90px; }
+    .section {
+      scroll-margin-top: 82px;
+      margin: 0 0 64px;
+    }
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 22px;
+      padding-bottom: 13px;
+      border-bottom: 1px solid var(--line);
+    }
+    .section-number {
+      margin: 0 0 4px;
+      color: var(--blue);
+      font-weight: 800;
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+    }
+    h2 {
+      margin: 0;
+      font-size: clamp(1.75rem, 4vw, 2.7rem);
+      line-height: 1.12;
+      letter-spacing: -.03em;
+    }
+    h3 { line-height: 1.25; }
+    .lead {
+      font-size: 1.08rem;
+      color: #33445b;
+      max-width: 940px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .callout {
+      border-left: 5px solid var(--blue);
+      background: var(--blue-soft);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      padding: 18px 20px;
+      margin: 24px 0;
+    }
+    .callout strong { color: var(--navy); }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin: 24px 0;
+    }
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+    }
+    .metric span { color: var(--muted); font-size: .87rem; }
+    .metric strong {
+      color: var(--navy);
+      font-size: clamp(1.55rem, 3vw, 2.35rem);
+      line-height: 1.05;
+      margin: 13px 0 10px;
+    }
+    .metric small { color: var(--muted); margin-top: auto; }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: var(--surface);
+      margin: 18px 0 28px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: .91rem;
+    }
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+    }
+    th {
+      background: var(--navy);
+      color: white;
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      white-space: nowrap;
+    }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .meta-table { min-width: 560px; }
+    .meta-table td:first-child { width: 190px; color: var(--navy); }
+
+    .badge {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-weight: 800;
+      font-size: .77rem;
+      white-space: nowrap;
+    }
+    .p1 { color: var(--p1); background: var(--p1-soft); }
+    .p2 { color: var(--p2); background: var(--p2-soft); }
+    .p3 { color: var(--p3); background: var(--p3-soft); }
+
+    .filterbar {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) auto;
+      gap: 12px;
+      margin: 22px 0;
+    }
+    .filterbar input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font: inherit;
+      background: white;
+    }
+    .filter-buttons { display: flex; gap: 7px; flex-wrap: wrap; }
+    .filter-buttons button {
+      border: 1px solid var(--line);
+      background: white;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 9px 13px;
+      font: inherit;
+      cursor: pointer;
+    }
+    .filter-buttons button.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: white;
+    }
+    .vulnerability-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .vulnerability-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .vulnerability-card[hidden] { display: none; }
+    .vuln-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 22px 24px 18px;
+      background: linear-gradient(180deg, #fff, #f8fbfe);
+      border-bottom: 1px solid var(--line);
+    }
+    .vuln-head h3 { margin: 3px 0 0; font-size: 1.35rem; }
+    .eyebrow {
+      color: var(--blue);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .09em;
+      font-size: .76rem;
+      margin: 0;
+    }
+    .vuln-facts {
+      display: grid;
+      grid-template-columns: 1fr 1fr 2fr;
+      border-bottom: 1px solid var(--line);
+    }
+    .vuln-facts div { padding: 14px 24px; border-right: 1px solid var(--line); }
+    .vuln-facts div:last-child { border-right: 0; }
+    .vuln-facts span { display: block; color: var(--muted); font-size: .77rem; text-transform: uppercase; letter-spacing: .06em; }
+    .vuln-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+    .vuln-body section { padding: 20px 24px; border-bottom: 1px solid var(--line); }
+    .vuln-body section:nth-child(odd) { border-right: 1px solid var(--line); }
+    .vuln-body section:nth-last-child(-n+2) { border-bottom: 0; }
+    .vuln-body h4 { margin: 0 0 8px; color: var(--navy); font-size: .96rem; }
+    .vuln-body p { margin: 0; color: #35465c; }
+    .vuln-body .evidence { background: #f8fafc; }
+
+    .timeline {
+      list-style: none;
+      margin: 26px 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0;
+    }
+    .timeline li {
+      position: relative;
+      padding: 34px 12px 0;
+      border-top: 4px solid var(--blue);
+    }
+    .timeline li::before {
+      content: "";
+      position: absolute;
+      top: -9px;
+      left: 12px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--blue);
+      border: 3px solid var(--bg);
+    }
+    .timeline time { display: block; font-weight: 800; color: var(--navy); font-size: .86rem; }
+    .timeline span { display: block; color: var(--muted); font-size: .84rem; margin-top: 5px; }
+
+    .chart {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin: 24px 0;
+    }
+    .chart-legend { display: flex; gap: 18px; color: var(--muted); font-size: .84rem; margin-bottom: 20px; }
+    .legend-key { display: inline-flex; align-items: center; gap: 7px; }
+    .legend-key::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: var(--risk); }
+    .legend-key.cost::before { background: var(--cost); }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 155px 1fr;
+      align-items: center;
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .bar-label { display: flex; flex-direction: column; }
+    .bar-label span { color: var(--muted); font-size: .78rem; }
+    .bar-stack { display: grid; gap: 4px; min-width: 0; }
+    .bar {
+      min-height: 21px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      padding: 0 7px;
+      color: white;
+      font-size: .74rem;
+      overflow: visible;
+      white-space: nowrap;
+    }
+    .exposure { background: var(--risk); }
+    .remediation { background: var(--cost); }
+    .bar span { text-shadow: 0 1px 2px rgba(0,0,0,.28); }
+
+    .check-list {
+      list-style: none;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+    .check-list li {
+      position: relative;
+      padding: 13px 15px 13px 46px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .check-list li::before {
+      content: "✓";
+      position: absolute;
+      left: 15px;
+      top: 12px;
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--p3-soft);
+      color: var(--p3);
+      font-weight: 900;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    footer {
+      background: var(--navy);
+      color: #dce9f7;
+      padding: 28px 22px;
+    }
+    footer .inner {
+      max-width: var(--max);
+      margin: auto;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 900px) {
+      .metrics { grid-template-columns: 1fr 1fr; }
+      .timeline { grid-template-columns: 1fr 1fr 1fr; row-gap: 24px; }
+      .topnav { display: none; width: 100%; padding-top: 10px; }
+      .topnav.open { display: flex; }
+      .topbar-inner { flex-wrap: wrap; }
+      .nav-toggle { display: inline-block; }
+      .vuln-body { grid-template-columns: 1fr; }
+      .vuln-body section, .vuln-body section:nth-child(odd), .vuln-body section:nth-last-child(-n+2) {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .vuln-body section:last-child { border-bottom: 0; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 620px) {
+      .hero { padding-top: 50px; }
+      main { padding-left: 14px; padding-right: 14px; }
+      .metrics { grid-template-columns: 1fr; }
+      .filterbar { grid-template-columns: 1fr; }
+      .vuln-head { flex-direction: column; }
+      .vuln-facts { grid-template-columns: 1fr; }
+      .vuln-facts div { border-right: 0; border-bottom: 1px solid var(--line); }
+      .vuln-facts div:last-child { border-bottom: 0; }
+      .timeline { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 105px 1fr; }
+    }
+    @media print {
+      .topbar, .filterbar, .nav-toggle { display: none !important; }
+      body { background: white; color: black; font-size: 10.5pt; }
+      .hero { background: white; color: black; border-bottom: 2px solid #333; padding: 32px 0; }
+      .hero .subtitle, .hero-meta { color: #333; }
+      main { max-width: none; padding: 22px 0; }
+      .section { break-before: page; margin-bottom: 20px; }
+      .section:first-child { break-before: auto; }
+      .card, .metric, .vulnerability-card, .chart, .table-wrap { box-shadow: none; break-inside: avoid; }
+      .vulnerability-card { margin-bottom: 15px; }
+      .table-wrap { overflow: visible; }
+      table { min-width: 0; font-size: 8.5pt; }
+      .bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      footer { background: white; color: #333; border-top: 1px solid #999; }
+    }
+  </style>
+</head>
+<body>
+<a class="skip-link" href="#contenuto">Vai al contenuto</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">SECOPS · Vulnerability Assessment</div>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topnav">Indice</button>
+    <nav class="topnav" id="topnav" aria-label="Indice del report">
+      <a href="#sintesi">Sintesi</a>
+      <a href="#metodologia">Metodologia</a>
+      <a href="#asset">Asset</a>
+      <a href="#vulnerabilita">Vulnerabilità</a>
+      <a href="#attori">Attori</a>
+      <a href="#piano">Piano</a>
+      <a href="#economia">Economia</a>
+      <a href="#rischio-residuo">Rischio residuo</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <span class="classification">Uso interno · Riservato</span>
+    <h1>Report SecOps</h1>
+    <p class="subtitle">Vulnerability Assessment e piano di remediation: quali vulnerabilità saranno risolte, in quali tempi e con quali costi.</p>
+    <div class="hero-meta">
+      <span><strong>Versione:</strong> 1.0</span>
+      <span><strong>Emissione:</strong> 23 luglio 2026</span>
+      <span><strong>Perimetro:</strong> 10 vulnerabilità · 10 asset</span>
+    </div>
+  </div>
+</section>
+
+<main id="contenuto">
+  <section class="section" id="documento">
+    <div class="section-head">
+      <div><p class="section-number">Documento</p><h2>Dati identificativi</h2></div>
+    </div>
+    <div class='table-wrap'><table class='meta-table'><thead><tr><th scope='col'>Elemento</th><th scope='col'>Riferimento</th></tr></thead><tbody><tr><td><strong>Documento</strong></td><td>Report di vulnerability assessment e piano di remediation</td></tr><tr><td><strong>Versione</strong></td><td>1.0 — documento definitivo</td></tr><tr><td><strong>Data di emissione</strong></td><td>23 luglio 2026</td></tr><tr><td><strong>Perimetro</strong></td><td>10 vulnerabilità rilevate su 10 asset dell&#x27;infrastruttura aziendale</td></tr><tr><td><strong>Fonte dei dati</strong></td><td>Vulnerability assessment — foglio «Valutazione vulnerabilità» e «Inventario asset»</td></tr><tr><td><strong>Redatto da</strong></td><td>Team SecOps — consulenza di sicurezza (inserire i nomi del gruppo)</td></tr><tr><td><strong>Destinatari</strong></td><td>Direzione, Responsabile IT, CISO, Risk Manager, Business Owner, DPO, team tecnici</td></tr><tr><td><strong>Classificazione</strong></td><td>Uso interno — riservato</td></tr></tbody></table></div>
+  </section>
+
+  <section class="section" id="sintesi">
+    <div class="section-head">
+      <div><p class="section-number">01</p><h2>Executive summary</h2></div>
+    </div>
+    <p class="lead">L’assessment ha identificato dieci vulnerabilità, ciascuna associata a un asset di produzione. Nove vulnerabilità su dieci risultano oggetto di sfruttamento attivo documentato e otto insistono su sistemi raggiungibili direttamente da Internet.</p>
+    <p>L’esposizione economica complessiva è stimata in 4.985.000 €. Il piano di remediation costa 273.000 €, pari al 5,5% dell’esposizione, e produce un beneficio economico netto stimato di 4.712.000 €.</p>
+    <div class="metrics">
+<div class="metric">
+  <span>Esposizione economica totale</span>
+  <strong>4.985.000 €</strong>
+  <small>Danno potenziale se non si interviene</small>
+</div>
+<div class="metric">
+  <span>Costo totale remediation</span>
+  <strong>273.000 €</strong>
+  <small>5,5% dell’esposizione complessiva</small>
+</div>
+<div class="metric">
+  <span>Beneficio economico netto</span>
+  <strong>4.712.000 €</strong>
+  <small>Differenza tra rischio e costo della soluzione</small>
+</div>
+<div class="metric">
+  <span>Ritorno medio</span>
+  <strong>17,3×</strong>
+  <small>Euro di rischio evitato per ogni euro investito</small>
+</div></div>
+    <div class="callout"><strong>Raccomandazione al decisore.</strong> Autorizzare integralmente il piano da 273.000 €. In caso di budget frazionato, autorizzare almeno i 163.000 € della fascia P1, che neutralizzano 3.950.000 € di esposizione.</div>
+    <p>Le sei vulnerabilità P1 concentrano il 79,2% dell’esposizione complessiva a fronte del 59,7% del budget. Il caso più critico è Zerologon sul domain controller DC-01: 1.200.000 € di esposizione con un costo di intervento di 45.000 €.</p>
+  </section>
+
+  <section class="section" id="metodologia">
+    <div class="section-head">
+      <div><p class="section-number">02</p><h2>Perimetro e metodologia</h2></div>
+    </div>
+    <p class="lead">La priorità di intervento non coincide con il solo punteggio CVSS. La valutazione combina gravità tecnica, stato dell’exploit, esposizione, criticità dell’asset e controlli esistenti.</p>
+    <div class='table-wrap'><table class=''><thead><tr><th scope='col'>Fattore</th><th scope='col'>Domanda a cui risponde</th><th scope='col'>Effetto sulla priorità</th></tr></thead><tbody><tr><td>Punteggio CVSS 3.1</td><td>Quanto è tecnicamente grave il difetto?</td><td>Base di partenza della valutazione</td></tr><tr><td>Stato dell’exploit</td><td>Esiste codice di attacco pubblico o sfruttamento attivo?</td><td>Lo sfruttamento attivo confermato alza la priorità</td></tr><tr><td>Esposizione</td><td>Il sistema è raggiungibile da Internet o solo dall’interno?</td><td>L’esposizione a Internet alza la priorità</td></tr><tr><td>Criticità dell’asset</td><td>Quale danno provocherebbe la compromissione?</td><td>Un asset critico alza la priorità anche a parità di CVSS</td></tr><tr><td>Controlli esistenti</td><td>Sono presenti MFA, segmentazione, WAF o EDR?</td><td>Controlli efficaci riducono il rischio effettivo</td></tr></tbody></table></div>
+    <div class="two-col">
+      <div class="card">
+        <h3>Perché DC-01 è la priorità assoluta</h3>
+        <p>Zerologon non è raggiungibile direttamente da Internet, ma la compromissione del domain controller renderebbe irrilevanti le altre difese: identità, password, policy e privilegi dell’intero dominio passerebbero sotto il controllo dell’attaccante.</p>
+      </div>
+      <div class="card">
+        <h3>Perché regreSSHion è in P3</h3>
+        <p>Il CVSS è 8.1, ma lo sfruttamento attivo non è confermato, l’attacco richiede condizioni difficili da riprodurre e l’accesso SSH usa esclusivamente chiavi crittografiche.</p>
+      </div>
+    </div>
+    <h3>Fasce di priorità</h3>
+    <div class='table-wrap'><table class=''><thead><tr><th scope='col'>Priorità</th><th scope='col'>Criterio</th><th scope='col'>Mitigazione temporanea</th><th scope='col'>Chiusura definitiva</th></tr></thead><tbody><tr><td><span class='badge p1'>P1 — Immediata</span></td><td>Sfruttamento attivo su asset critico o compromissione sistemica possibile</td><td>Entro 24 ore</td><td>03/08/2026</td></tr><tr><td><span class='badge p2'>P2 — Urgente</span></td><td>Rischio alto su asset non direttamente legato alla continuità operativa</td><td>Entro 72 ore</td><td>13/08/2026</td></tr><tr><td><span class='badge p3'>P3 — Pianificata</span></td><td>Sfruttamento difficile o già mitigato da controlli esistenti</td><td>Non richiesta</td><td>06/09/2026</td></tr></tbody></table></div>
+  </section>
+
+  <section class="section" id="asset">
+    <div class="section-head">
+      <div><p class="section-number">03</p><h2>Asset coinvolti</h2></div>
+    </div>
+    <p class="lead">La criticità dell’asset, insieme all’esposizione, determina il peso operativo ed economico attribuito a ciascuna vulnerabilità.</p>
+    <div class='table-wrap'><table class=''><thead><tr><th scope='col'>ID</th><th scope='col'>Asset</th><th scope='col'>Tipologia</th><th scope='col'>Esposizione</th><th scope='col'>Dati o servizio</th><th scope='col'>Criticità</th><th scope='col'>Owner</th></tr></thead><tbody><tr><td>A-001</td><td>APP-WEB-01</td><td>Server applicativo</td><td>Internet</td><td>Portale e-commerce, profili clienti e ordini</td><td>Critica</td><td>E-commerce / IT</td></tr><tr><td>A-002</td><td>FW-VPN-01</td><td>Firewall e VPN</td><td>Internet</td><td>Accesso remoto e perimetro di rete</td><td>Critica</td><td>Network Team</td></tr><tr><td>A-003</td><td>MFT-01</td><td>Managed File Transfer</td><td>Internet</td><td>Contratti e documenti finanziari con fornitori</td><td>Critica</td><td>Amministrazione / IT</td></tr><tr><td>A-004</td><td>RTR-EDGE-01</td><td>Router di frontiera</td><td>Internet</td><td>Routing e connettività tra sedi</td><td>Critica</td><td>Network Team</td></tr><tr><td>A-005</td><td>WIKI-01</td><td>Piattaforma collaborativa</td><td>Internet via reverse proxy</td><td>Procedure e documentazione di progetto</td><td>Alta</td><td>PMO / IT</td></tr><tr><td>A-006</td><td>WS-HR-07</td><td>Postazione utente</td><td>Email e rete aziendale</td><td>Dati personali dei dipendenti</td><td>Alta</td><td>Risorse Umane</td></tr><tr><td>A-007</td><td>MAIL-EX-01</td><td>Server di posta</td><td>Internet</td><td>Email, allegati, rubriche e calendari</td><td>Critica</td><td>Messaging Team</td></tr><tr><td>A-008</td><td>DC-01</td><td>Domain Controller</td><td>Rete interna</td><td>Identità, password hash e policy di dominio</td><td>Critica</td><td>Identity Team</td></tr><tr><td>A-009</td><td>SRV-RDP-LEGACY</td><td>Server legacy</td><td>Internet — RDP pubblicato</td><td>Applicazione gestionale non più supportata</td><td>Alta</td><td>Operations</td></tr><tr><td>A-010</td><td>LNX-WEB-02</td><td>Server web Linux</td><td>Internet — SSH</td><td>Sito pubblico e segreti applicativi</td><td>Alta</td><td>Web Team</td></tr></tbody></table></div>
+  </section>
+
+  <section class="section" id="vulnerabilita">
+    <div class="section-head">
+      <div><p class="section-number">04</p><h2>Vulnerabilità riscontrate</h2></div>
+    </div>
+    <p class="lead">Ogni scheda descrive il difetto, l’impatto aziendale, le azioni raccomandate e le evidenze necessarie per la chiusura.</p>
+    <div class="filterbar">
+      <label>
+        <span class="sr-only"></span>
+        <input id="searchVuln" type="search" placeholder="Cerca per CVE, asset, vulnerabilità o team">
+      </label>
+      <div class="filter-buttons" role="group" aria-label="Filtra per priorità">
+        <button type="button" class="active" data-filter="all">Tutte</button>
+        <button type="button" data-filter="P1">P1</button>
+        <button type="button" data-filter="P2">P2</button>
+        <button type="button" data-filter="P3">P3</button>
+      </div>
+    </div>
+    <div class="vulnerability-grid">
+      
+    <article class="vulnerability-card" data-priority="P1" data-search="v-01 — esecuzione di codice remoto su log4j (log4shell) — app-web-01 cve-2021-44228 team e-commerce / it">
+      <header class="vuln-head">
+        <div>
+          <p class="eyebrow">V-01 · APP-WEB-01</p>
+          <h3>Esecuzione di codice remoto su Log4j (Log4Shell)</h3>
+        </div>
+        <span class="badge p1">P1 — Immediata</span>
+      </header>
+      <div class="vuln-facts">
+        <div><span>CVE</span><strong><code>CVE-2021-44228</code></strong></div>
+        <div><span>CVSS 3.1</span><strong>10.0</strong></div>
+        <div><span>Team</span><strong>Team E-commerce / IT</strong></div>
+      </div>
+      <div class="vuln-body">
+        <section><h4>Descrizione tecnica</h4><p>Il server applicativo APP-WEB-01, che ospita il portale e-commerce ed è raggiungibile da Internet, utilizza la libreria Java Log4j in una versione affetta dalla vulnerabilità nota come Log4Shell. Il difetto consente a un attaccante di far eseguire codice arbitrario sul server semplicemente inviando una stringa opportunamente costruita in un campo che finisce nei log dell&#x27;applicazione: un nome utente, un header HTTP, un campo di ricerca. Non serve alcuna credenziale.</p></section>
+        <section><h4>Impatto per l’azienda</h4><p>Il portale è il canale di vendita principale dell&#x27;azienda e il server è collegato al database dei clienti. Una compromissione permetterebbe il furto di anagrafiche e ordini, l&#x27;inserimento di codice di skimming sulle pagine di pagamento e l&#x27;interruzione del servizio di vendita. Il punteggio CVSS è il massimo possibile e il codice di attacco circola pubblicamente da anni, integrato negli strumenti di scansione automatica usati dagli attaccanti.</p></section>
+        <section><h4>Azioni raccomandate</h4><p>Aggiornare Log4j alla versione 2.17.1 o successiva su tutte le applicazioni Java dell&#x27;asset; in attesa dell&#x27;aggiornamento, rimuovere la classe JndiLookup dall&#x27;archivio e attivare le regole WAF di blocco delle stringhe JNDI. Completare l&#x27;inventario di tutte le applicazioni Java che includono la libreria, anche in forma transitiva. Analizzare i log di traffico in uscita alla ricerca di connessioni LDAP o RMI anomale, che indicherebbero uno sfruttamento già avvenuto.</p></section>
+        <section class="evidence"><h4>Evidenze di chiusura</h4><p>Output del comando di verifica della versione della libreria, screenshot delle regole WAF attive, esito della nuova scansione di verifica, estratto dell&#x27;analisi del traffico in uscita.</p></section>
+      </div>
+    </article>
+    
+    <article class="vulnerability-card" data-priority="P1" data-search="v-02 — command injection sul firewall pan-os globalprotect — fw-vpn-01 cve-2024-3400 network team">
+      <header class="vuln-head">
+        <div>
+          <p class="eyebrow">V-02 · FW-VPN-01</p>
+          <h3>Command injection sul firewall PAN-OS GlobalProtect</h3>
+        </div>
+        <span class="badge p1">P1 — Immediata</span>
+      </header>
+      <div class="vuln-facts">
+        <div><span>CVE</span><strong><code>CVE-2024-3400</code></strong></div>
+        <div><span>CVSS 3.1</span><strong>10.0</strong></div>
+        <div><span>Team</span><strong>Network Team</strong></div>
+      </div>
+      <div class="vuln-body">
+        <section><h4>Descrizione tecnica</h4><p>Il firewall FW-VPN-01, che costituisce il perimetro di rete e il punto di accesso remoto dei dipendenti, presenta una vulnerabilità di command injection nel componente GlobalProtect. Un attaccante non autenticato può eseguire comandi con privilegi di root direttamente sul dispositivo.</p></section>
+        <section><h4>Impatto per l’azienda</h4><p>Si tratta del dispositivo che protegge l&#x27;intera rete aziendale. La sua compromissione non espone un singolo servizio, ma annulla la separazione tra Internet e rete interna: l&#x27;attaccante otterrebbe un punto di ingresso privilegiato, la possibilità di leggere e modificare le regole di sicurezza e di intercettare le sessioni VPN. Lo sfruttamento attivo è confermato ed è stato osservato in campagne mirate contro aziende.</p></section>
+        <section><h4>Azioni raccomandate</h4><p>Applicare la hotfix PAN-OS rilasciata dal produttore, con finestra di change straordinaria autorizzata dal Responsabile IT. Come mitigazione immediata, disabilitare la telemetria del dispositivo secondo l&#x27;advisory ufficiale. A patch applicata, rigenerare i certificati e ruotare le credenziali amministrative del firewall, perché devono considerarsi potenzialmente compromesse. Verificare nei log la presenza di sessioni o file anomali antecedenti l&#x27;intervento.</p></section>
+        <section class="evidence"><h4>Evidenze di chiusura</h4><p>Numero di versione PAN-OS post-aggiornamento, registrazione della change, esito della verifica forense sui log, conferma della rotazione delle credenziali.</p></section>
+      </div>
+    </article>
+    
+    <article class="vulnerability-card" data-priority="P1" data-search="v-03 — sql injection sulla piattaforma moveit transfer — mft-01 cve-2023-34362 amministrazione / it">
+      <header class="vuln-head">
+        <div>
+          <p class="eyebrow">V-03 · MFT-01</p>
+          <h3>SQL injection sulla piattaforma MOVEit Transfer</h3>
+        </div>
+        <span class="badge p1">P1 — Immediata</span>
+      </header>
+      <div class="vuln-facts">
+        <div><span>CVE</span><strong><code>CVE-2023-34362</code></strong></div>
+        <div><span>CVSS 3.1</span><strong>9.8</strong></div>
+        <div><span>Team</span><strong>Amministrazione / IT</strong></div>
+      </div>
+      <div class="vuln-body">
+        <section><h4>Descrizione tecnica</h4><p>La piattaforma di trasferimento file MFT-01, esposta a Internet e utilizzata per lo scambio di documenti con i fornitori, è affetta da una vulnerabilità di SQL injection che consente l&#x27;accesso non autorizzato al database e l&#x27;installazione di una webshell persistente sul sistema.</p></section>
+        <section><h4>Impatto per l’azienda</h4><p>L&#x27;asset conserva contratti, documenti finanziari e comunicazioni riservate con soggetti esterni. Questa specifica vulnerabilità è stata utilizzata su scala mondiale in campagne di estorsione a base ransomware, con furto massivo di dati e successiva pubblicazione. L&#x27;impatto non è soltanto la perdita di riservatezza dei documenti: la presenza di dati personali di contatti e fornitori configura un potenziale data breach, con obblighi di valutazione e possibile notifica al Garante entro 72 ore, e con conseguenze sanzionatorie e contrattuali verso i fornitori coinvolti.</p></section>
+        <section><h4>Azioni raccomandate</h4><p>Applicare la patch del produttore e verificare la presenza di webshell nelle directory dell&#x27;applicazione. Ruotare tutte le credenziali di servizio e le chiavi di accesso utilizzate dalla piattaforma. Analizzare i log dei trasferimenti per ricostruire quali file siano stati eventualmente scaricati e da quali indirizzi. Coinvolgere formalmente il DPO per la valutazione del data breach e il Legale per gli obblighi di comunicazione verso i fornitori.</p></section>
+        <section class="evidence"><h4>Evidenze di chiusura</h4><p>Versione applicativa post-patch, esito della ricerca di indicatori di compromissione, registro delle credenziali ruotate, verbale di valutazione del DPO.</p></section>
+      </div>
+    </article>
+    
+    <article class="vulnerability-card" data-priority="P1" data-search="v-04 — creazione di account privilegiati sulla web ui cisco ios xe — rtr-edge-01 cve-2023-20198 network team">
+      <header class="vuln-head">
+        <div>
+          <p class="eyebrow">V-04 · RTR-EDGE-01</p>
+          <h3>Creazione di account privilegiati sulla Web UI Cisco IOS XE</h3>
+        </div>
+        <span class="badge p1">P1 — Immediata</span>
+      </header>
+      <div class="vuln-facts">
+        <div><span>CVE</span><strong><code>CVE-2023-20198</code></strong></div>
+        <div><span>CVSS 3.1</span><strong>10.0</strong></div>
+        <div><span>Team</span><strong>Network Team</strong></div>
+      </div>
+      <div class="vuln-body">
+        <section><h4>Descrizione tecnica</h4><p>L&#x27;interfaccia web di gestione del router di frontiera RTR-EDGE-01 è affetta da una vulnerabilità che consente a un attaccante remoto non autenticato di creare un account locale con privilegi massimi sul dispositivo.</p></section>
+        <section><h4>Impatto per l’azienda</h4><p>RTR-EDGE-01 governa il routing e la connettività tra le sedi e verso Internet. Un attaccante che ne ottenga il controllo può interrompere la connettività dell&#x27;intera azienda, deviare il traffico verso sistemi da lui controllati e osservare le comunicazioni in transito. L&#x27;impatto è quindi contemporaneamente sulla disponibilità e sull&#x27;integrità delle comunicazioni aziendali. Lo sfruttamento attivo è confermato.</p></section>
+        <section><h4>Azioni raccomandate</h4><p>Come misura immediata, disabilitare il server HTTP e HTTPS di gestione del dispositivo, che non ha ragione di essere raggiungibile da Internet. Verificare la presenza di utenti locali non previsti creati di recente, che costituiscono l&#x27;indicatore tipico di questo attacco. Applicare l&#x27;aggiornamento IOS XE alla versione corretta e limitare in modo permanente l&#x27;accesso di gestione a una interfaccia dedicata e a indirizzi autorizzati. Estendere la verifica a tutte le altre istanze Cisco presenti in azienda.</p></section>
+        <section class="evidence"><h4>Evidenze di chiusura</h4><p>Configurazione che attesta la disattivazione della Web UI esposta, elenco degli utenti locali verificato, versione IOS XE aggiornata, esito della verifica sulle altre istanze.</p></section>
+      </div>
+    </article>
+    
+    <article class="vulnerability-card" data-priority="P2" data-search="v-05 — escalation di privilegi su atlassian confluence — wiki-01 cve-2023-22515 pmo / it">
+      <header class="vuln-head">
+        <div>
+          <p class="eyebrow">V-05 · WIKI-01</p>
+          <h3>Escalation di privilegi su Atlassian Confluence</h3>
+        </div>
+        <span class="badge p2">P2 — Urgente</span>
+      </header>
+      <div class="vuln-facts">
+        <div><span>CVE</span><strong><code>CVE-2023-22515</code></strong></div>
+        <div><span>CVSS 3.1</span><strong>9.8</strong></div>
+        <div><span>Team</span><strong>PMO / IT</strong></div>
+      </div>
+      <div class="vuln-body">
+        <section><h4>Descrizione tecnica</h4><p>La piattaforma collaborativa WIKI-01, pubblicata su Internet tramite reverse proxy, presenta una vulnerabilità che consente a un attaccante esterno di creare autonomamente un account amministratore e ottenere il controllo completo dell&#x27;applicazione.</p></section>
+        <section><h4>Impatto per l’azienda</h4><p>L&#x27;asset non partecipa direttamente alla continuità operativa e non tratta dati di clienti: per questo la priorità è P2 e non P1. Il rischio, tuttavia, resta rilevante, perché il wiki contiene procedure interne, documentazione tecnica e informazioni di progetto. Questo tipo di contenuto è esattamente ciò che un attaccante cerca nella fase di ricognizione: nomi dei sistemi, schemi di rete, procedure operative e talvolta credenziali dimenticate nelle pagine. La compromissione di WIKI-01 non è quindi il danno finale, ma l&#x27;abilitatore di attacchi mirati successivi verso asset più critici.</p></section>
+        <section><h4>Azioni raccomandate</h4><p>Aggiornare Confluence alla versione corretta indicata dal produttore. Verificare l&#x27;elenco degli account amministratori creati di recente ed eliminare quelli non riconducibili a personale autorizzato. Rivedere la pubblicazione su Internet: valutare se l&#x27;accesso possa essere ristretto alla sola VPN aziendale, riducendo strutturalmente la superficie di attacco. Effettuare una revisione dei contenuti alla ricerca di credenziali o informazioni sensibili archiviate impropriamente.</p></section>
+        <section class="evidence"><h4>Evidenze di chiusura</h4><p>Versione Confluence aggiornata, elenco degli amministratori validato dal PMO, configurazione del reverse proxy, esito della revisione dei contenuti.</p></section>
+      </div>
+    </article>
+    
+    <article class="vulnerability-card" data-priority="P3" data-search="v-06 — esecuzione di codice tramite documenti office e msdt (follina) — ws-hr-07 cve-2022-30190 team endpoint / it, con referente risorse umane">
+      <header class="vuln-head">
+        <div>
+          <p class="eyebrow">V-06 · WS-HR-07</p>
+          <h3>Esecuzione di codice tramite documenti Office e MSDT (Follina)</h3>
+        </div>
+        <span class="badge p3">P3 — Pianificata</span>
+      </header>
+      <div class="vuln-facts">
+        <div><span>CVE</span><strong><code>CVE-2022-30190</code></strong></div>
+        <div><span>CVSS 3.1</span><strong>7.8</strong></div>
+        <div><span>Team</span><strong>Team Endpoint / IT, con referente Risorse Umane</strong></div>
+      </div>
+      <div class="vuln-body">
+        <section><h4>Descrizione tecnica</h4><p>La postazione WS-HR-07, in uso alle Risorse Umane, è affetta da una vulnerabilità che consente l&#x27;esecuzione di codice quando l&#x27;utente apre un documento Office costruito ad arte, tipicamente ricevuto via email. A differenza delle vulnerabilità precedenti, lo sfruttamento richiede l&#x27;interazione dell&#x27;utente.</p></section>
+        <section><h4>Impatto per l’azienda</h4><p>La postazione tratta dati personali dei dipendenti e dispone di accesso al gestionale HR. Una compromissione esporrebbe curriculum, contratti e dati retributivi, con conseguenze dirette in materia di protezione dei dati personali. Il rischio è però attenuato da due elementi già presenti: l&#x27;MFA è attiva sul portale HR e l&#x27;asset non è direttamente raggiungibile da Internet. La necessità dell&#x27;interazione umana e i controlli esistenti giustificano la collocazione in fascia P3, ferma restando la natura sensibile dei dati trattati.</p></section>
+        <section><h4>Azioni raccomandate</h4><p>Applicare la patch cumulativa Windows che risolve il difetto. In attesa dell&#x27;aggiornamento, disabilitare il gestore del protocollo URL di MSDT tramite policy di registro. Attivare le regole di riduzione della superficie di attacco che bloccano la creazione di processi figli da parte delle applicazioni Office e confermare il blocco delle macro nei documenti provenienti da Internet. Programmare con le Risorse Umane una sessione di formazione mirata sul riconoscimento degli allegati sospetti.</p></section>
+        <section class="evidence"><h4>Evidenze di chiusura</h4><p>Livello di patch della postazione, screenshot della policy applicata, configurazione delle regole ASR, registro della sessione formativa.</p></section>
+      </div>
+    </article>
+    
+    <article class="vulnerability-card" data-priority="P1" data-search="v-07 — server-side request forgery su exchange server (proxylogon) — mail-ex-01 cve-2021-26855 messaging team">
+      <header class="vuln-head">
+        <div>
+          <p class="eyebrow">V-07 · MAIL-EX-01</p>
+          <h3>Server-side request forgery su Exchange Server (ProxyLogon)</h3>
+        </div>
+        <span class="badge p1">P1 — Immediata</span>
+      </header>
+      <div class="vuln-facts">
+        <div><span>CVE</span><strong><code>CVE-2021-26855</code></strong></div>
+        <div><span>CVSS 3.1</span><strong>9.8</strong></div>
+        <div><span>Team</span><strong>Messaging Team</strong></div>
+      </div>
+      <div class="vuln-body">
+        <section><h4>Descrizione tecnica</h4><p>Il server di posta MAIL-EX-01, installato on-premise ed esposto a Internet, è affetto dalla vulnerabilità nota come ProxyLogon. Il difetto è sfruttabile da remoto senza autenticazione e viene utilizzato come primo anello di una catena di attacco che porta alla lettura di qualsiasi casella di posta e all&#x27;installazione di webshell persistenti sul server.</p></section>
+        <section><h4>Impatto per l’azienda</h4><p>La posta elettronica è il punto di raccolta di gran parte delle informazioni aziendali: comunicazioni commerciali, allegati contrattuali, rubriche, credenziali inviate impropriamente. Il server è inoltre integrato con Active Directory, quindi la sua compromissione costituisce una via di accesso privilegiata verso il dominio. Sono documentate campagne in cui il server compromesso è stato usato per condurre frodi sui pagamenti, intervenendo nelle conversazioni con i fornitori.</p></section>
+        <section><h4>Azioni raccomandate</h4><p>Applicare l&#x27;aggiornamento cumulativo e di sicurezza rilasciato da Microsoft con la massima urgenza. Effettuare la ricerca di indicatori di compromissione, in particolare webshell nelle directory di OWA ed ECP, utilizzando gli strumenti di verifica forniti dal produttore. Ripristinare le credenziali degli account amministrativi del sistema di posta. Limitare la pubblicazione su Internet dei pannelli di amministrazione. Valutare con la Direzione IT un piano di migrazione verso una soluzione di posta gestita, che eliminerebbe alla radice l&#x27;onere di mantenere aggiornato un server di posta esposto.</p></section>
+        <section class="evidence"><h4>Evidenze di chiusura</h4><p>Livello di aggiornamento del server, esito dell&#x27;analisi degli indicatori di compromissione, registro delle credenziali ripristinate, valutazione di migrazione.</p></section>
+      </div>
+    </article>
+    
+    <article class="vulnerability-card" data-priority="P1" data-search="v-08 — elevazione di privilegio sul canale netlogon (zerologon) — dc-01 cve-2020-1472 identity team">
+      <header class="vuln-head">
+        <div>
+          <p class="eyebrow">V-08 · DC-01</p>
+          <h3>Elevazione di privilegio sul canale Netlogon (Zerologon)</h3>
+        </div>
+        <span class="badge p1">P1 — Immediata</span>
+      </header>
+      <div class="vuln-facts">
+        <div><span>CVE</span><strong><code>CVE-2020-1472</code></strong></div>
+        <div><span>CVSS 3.1</span><strong>10.0</strong></div>
+        <div><span>Team</span><strong>Identity Team</strong></div>
+      </div>
+      <div class="vuln-body">
+        <section><h4>Descrizione tecnica</h4><p>Il domain controller DC-01 è affetto dalla vulnerabilità nota come Zerologon, che consente a un attaccante già presente nella rete interna di ottenere in pochi secondi i privilegi di amministratore di dominio, senza conoscere alcuna password.</p></section>
+        <section><h4>Impatto per l’azienda</h4><p>Questa è la vulnerabilità più grave dell&#x27;intero assessment e la ragione va spiegata con chiarezza, perché il dato di esposizione a Internet, isolatamente considerato, suggerirebbe il contrario. DC-01 non è raggiungibile dall&#x27;esterno: per sfruttarlo un attaccante deve prima entrare nella rete interna. Ma tutte le altre nove vulnerabilità di questo report forniscono esattamente quel primo accesso. Una volta ottenuto il controllo del domain controller, l&#x27;attaccante detiene le identità, le password e le policy di tutti i sistemi aziendali: può creare utenze, disattivare le difese, accedere a qualunque server e distribuire ransomware su tutta l&#x27;infrastruttura tramite gli strumenti legittimi di amministrazione. È per questo che l&#x27;esposizione economica stimata, 1.200.000 €, è la più alta del piano e corrisponde a uno scenario di blocco totale dell&#x27;operatività.</p></section>
+        <section><h4>Azioni raccomandate</h4><p>Applicare l&#x27;aggiornamento Microsoft e attivare la modalità di enforcement che rifiuta le connessioni Netlogon non sicure. Prima dell&#x27;attivazione, analizzare gli eventi di sistema che segnalano dispositivi ancora non conformi, per evitare interruzioni impreviste. Ruotare le password degli account macchina e rivedere l&#x27;elenco degli account con privilegi di dominio, rimuovendo quelli non più necessari. Avviare, come misura strutturale, l&#x27;adozione di un modello di separazione dei livelli amministrativi.</p></section>
+        <section class="evidence"><h4>Evidenze di chiusura</h4><p>Livello di patch del domain controller, screenshot della configurazione di enforcement, estratto degli eventi di conformità, elenco aggiornato e validato degli account privilegiati.</p></section>
+      </div>
+    </article>
+    
+    <article class="vulnerability-card" data-priority="P2" data-search="v-09 — esecuzione di codice pre-autenticazione su remote desktop (bluekeep) — srv-rdp-legacy cve-2019-0708 operations">
+      <header class="vuln-head">
+        <div>
+          <p class="eyebrow">V-09 · SRV-RDP-LEGACY</p>
+          <h3>Esecuzione di codice pre-autenticazione su Remote Desktop (BlueKeep)</h3>
+        </div>
+        <span class="badge p2">P2 — Urgente</span>
+      </header>
+      <div class="vuln-facts">
+        <div><span>CVE</span><strong><code>CVE-2019-0708</code></strong></div>
+        <div><span>CVSS 3.1</span><strong>9.8</strong></div>
+        <div><span>Team</span><strong>Operations</strong></div>
+      </div>
+      <div class="vuln-body">
+        <section><h4>Descrizione tecnica</h4><p>Il server SRV-RDP-LEGACY, che ospita un&#x27;applicazione gestionale non più supportata, pubblica il servizio Remote Desktop su Internet ed è affetto dalla vulnerabilità BlueKeep, sfruttabile da remoto senza autenticazione. Il sistema operativo non riceve più aggiornamenti di sicurezza.</p></section>
+        <section><h4>Impatto per l’azienda</h4><p>L&#x27;asset presenta un profilo di rischio particolare: la vulnerabilità è grave e il servizio è esposto, ma il problema di fondo non è il singolo difetto, bensì l&#x27;obsolescenza della piattaforma. Applicare una patch a un sistema fuori supporto risolve un difetto noto e lascia aperti tutti quelli che verranno. Per questo l&#x27;intervento proposto non è un semplice aggiornamento ma la sostituzione della macchina e la migrazione dell&#x27;applicativo, ed è la ragione per cui questa è l&#x27;unica voce del piano con un costo elevato (80.000 €) rispetto all&#x27;esposizione: 80.000 € contro 450.000 €, con un rapporto di 4,6 a 1, il meno favorevole del piano ma comunque ampiamente positivo.</p></section>
+        <section><h4>Azioni raccomandate</h4><p>Come misura immediata e a costo nullo, rimuovere la pubblicazione di RDP su Internet e consentire l&#x27;accesso remoto esclusivamente attraverso la VPN aziendale con autenticazione a più fattori. Attivare l&#x27;autenticazione a livello di rete sul servizio Remote Desktop e applicare la patch disponibile per la piattaforma. In parallelo, avviare il progetto di migrazione dell&#x27;applicativo gestionale su una piattaforma supportata, definendo con il Business Owner la finestra di fermo accettabile.</p></section>
+        <section class="evidence"><h4>Evidenze di chiusura</h4><p>Regola firewall che attesta la rimozione dell&#x27;esposizione, configurazione dell&#x27;accesso VPN, piano di migrazione approvato con date e responsabili.</p></section>
+      </div>
+    </article>
+    
+    <article class="vulnerability-card" data-priority="P3" data-search="v-10 — race condition nel servizio openssh (regresshion) — lnx-web-02 cve-2024-6387 web team">
+      <header class="vuln-head">
+        <div>
+          <p class="eyebrow">V-10 · LNX-WEB-02</p>
+          <h3>Race condition nel servizio OpenSSH (regreSSHion)</h3>
+        </div>
+        <span class="badge p3">P3 — Pianificata</span>
+      </header>
+      <div class="vuln-facts">
+        <div><span>CVE</span><strong><code>CVE-2024-6387</code></strong></div>
+        <div><span>CVSS 3.1</span><strong>8.1</strong></div>
+        <div><span>Team</span><strong>Web Team</strong></div>
+      </div>
+      <div class="vuln-body">
+        <section><h4>Descrizione tecnica</h4><p>Il server web LNX-WEB-02 espone il servizio SSH su Internet e utilizza una versione di OpenSSH affetta da una race condition nel gestore dei segnali, che in condizioni particolari può portare all&#x27;esecuzione di codice remoto.</p></section>
+        <section><h4>Impatto per l’azienda</h4><p>Il server ospita il sito pubblico, file di configurazione e segreti applicativi. Il punteggio CVSS di 8.1 è alto, ma il rischio effettivo è più contenuto rispetto ad altre voci del piano: esiste soltanto codice dimostrativo, lo sfruttamento attivo non è confermato, l&#x27;attacco richiede molti tentativi ed è rumoroso nei log, e l&#x27;accesso SSH è ammesso esclusivamente tramite chiave crittografica e non con password. Questa combinazione giustifica l&#x27;inserimento in fascia P3, che non significa trascurare il problema ma gestirlo nella normale finestra di manutenzione.</p></section>
+        <section><h4>Azioni raccomandate</h4><p>Aggiornare OpenSSH alla versione corretta durante la prossima finestra pianificata. Come mitigazione temporanea, impostare a zero il parametro LoginGraceTime, che neutralizza il vettore di attacco al prezzo di rendere possibile un disservizio per saturazione delle connessioni. Restringere l&#x27;accesso SSH agli indirizzi di amministrazione autorizzati o a un host bastione. Verificare l&#x27;elenco delle chiavi pubbliche autorizzate e rimuovere quelle non più riconducibili a personale in servizio.</p></section>
+        <section class="evidence"><h4>Evidenze di chiusura</h4><p>Versione OpenSSH post-aggiornamento, configurazione del servizio, regole di restrizione degli accessi, elenco validato delle chiavi autorizzate.</p></section>
+      </div>
+    </article>
+    
+    </div>
+  </section>
+
+  <section class="section" id="attori">
+    <div class="section-head">
+      <div><p class="section-number">05</p><h2>Responsabilità degli attori aziendali</h2></div>
+    </div>
+    <p class="lead">Il Team SecOps propone e documenta le scelte tecniche; il rischio appartiene all’azienda e la decisione finale compete al risk owner.</p>
+    <div class='table-wrap'><table class=''><thead><tr><th scope='col'>Attore</th><th scope='col'>Che cosa deve sapere</th><th scope='col'>Vulnerabilità</th><th scope='col'>Decisione o azione attesa</th></tr></thead><tbody><tr><td><strong>Direzione generale / Sponsor</strong></td><td>Esposizione potenziale di 4.985.000 € e piano da 273.000 €.</td><td>Tutte</td><td>Approvare budget e priorità; almeno 163.000 € per la fascia P1.</td></tr><tr><td><strong>Responsabile IT</strong></td><td>Sei change straordinarie coinvolgono sistemi critici in produzione.</td><td>Tutte, soprattutto V-02, V-04, V-07, V-08</td><td>Autorizzare le change e presidiare impatto e tempi.</td></tr><tr><td><strong>CISO / Security Manager</strong></td><td>Nove vulnerabilità su dieci hanno sfruttamento attivo documentato.</td><td>Tutte, priorità assoluta V-08</td><td>Validare il rischio, seguire il piano e riferire alla Direzione.</td></tr><tr><td><strong>Risk Manager</strong></td><td>Tre vulnerabilità rappresentano il 54,6% del danno potenziale.</td><td>V-08, V-03, V-07, V-09</td><td>Registrare i rischi e formalizzare il rischio residuo.</td></tr><tr><td><strong>Business Owner — E-commerce</strong></td><td>Il portale può essere compromesso senza credenziali.</td><td>V-01</td><td>Definire finestra di fermo e priorità di ripristino.</td></tr><tr><td><strong>Business Owner — Amministrazione</strong></td><td>MOVEit tratta contratti e documenti finanziari dei fornitori.</td><td>V-03</td><td>Confermare flussi e impatti contrattuali.</td></tr><tr><td><strong>DPO / Privacy</strong></td><td>Quattro asset trattano dati personali.</td><td>V-01, V-03, V-06, V-07</td><td>Valutare il data breach e gli eventuali adempimenti.</td></tr><tr><td><strong>Legale / Compliance</strong></td><td>Possibili obblighi contrattuali e normativi verso soggetti terzi.</td><td>V-03, V-07</td><td>Valutare responsabilità e comunicazioni esterne.</td></tr><tr><td><strong>Risorse Umane</strong></td><td>Un documento Office malevolo può compromettere la postazione HR.</td><td>V-06</td><td>Concordare aggiornamento e formazione mirata.</td></tr><tr><td><strong>Network Team</strong></td><td>Firewall e router sono esposti e sfruttabili senza autenticazione.</td><td>V-02, V-04</td><td>Mitigare entro 24 ore, aggiornare e ruotare credenziali.</td></tr><tr><td><strong>Identity Team</strong></td><td>Il domain controller consente una compromissione sistemica.</td><td>V-08</td><td>Applicare patch, enforcement e revisione dei privilegi.</td></tr><tr><td><strong>Messaging Team</strong></td><td>Exchange è esposto e può ospitare webshell persistenti.</td><td>V-07</td><td>Aggiornare, cercare IoC e valutare una soluzione gestita.</td></tr><tr><td><strong>Web Team / E-commerce IT</strong></td><td>Log4j e OpenSSH richiedono inventario e riduzione dell’esposizione.</td><td>V-01, V-10</td><td>Aggiornare librerie e restringere l’accesso SSH.</td></tr><tr><td><strong>Operations / IT Legacy</strong></td><td>RDP è esposto su una piattaforma fuori supporto.</td><td>V-09</td><td>Rimuovere l’esposizione e avviare la migrazione.</td></tr><tr><td><strong>PMO</strong></td><td>Il wiki contiene documentazione utile a un attaccante.</td><td>V-05</td><td>Validare gli amministratori e valutare l’accesso solo via VPN.</td></tr><tr><td><strong>Utenti finali</strong></td><td>Alcuni attacchi richiedono l’apertura di un allegato.</td><td>V-06</td><td>Segnalare messaggi sospetti e rispettare i blocchi sulle macro.</td></tr></tbody></table></div>
+  </section>
+
+  <section class="section" id="piano">
+    <div class="section-head">
+      <div><p class="section-number">06</p><h2>Piano di remediation</h2></div>
+    </div>
+    <p class="lead">Tutte le vulnerabilità vengono gestite tramite ticket, con mitigazioni, responsabilità ed evidenze di chiusura.</p>
+    <ol class="timeline"><li><time>23 luglio 2026</time><span>Emissione del report e apertura dei ticket</span></li><li><time>24 luglio 2026</time><span>Mitigazioni temporanee P1</span></li><li><time>26 luglio 2026</time><span>Mitigazioni temporanee P2</span></li><li><time>3 agosto 2026</time><span>Chiusura definitiva P1</span></li><li><time>13 agosto 2026</time><span>Chiusura definitiva P2</span></li><li><time>6 settembre 2026</time><span>Chiusura definitiva P3</span></li></ol>
+
+    <h3>Fascia P1 — chiusura entro il 3 agosto 2026</h3>
+    <p>Mitigazione temporanea entro 24 ore e remediation completa entro sette giorni lavorativi.</p>
+    <div class='table-wrap'><table class=''><thead><tr><th scope='col'>Ticket</th><th scope='col'>Vuln.</th><th scope='col'>Asset</th><th scope='col'>Intervento previsto</th><th scope='col'>Team</th><th scope='col'>Mitigazione</th><th scope='col'>Chiusura</th></tr></thead><tbody><tr><td><code>TCK-V08</code></td><td>V-08</td><td>DC-01</td><td>Patch Netlogon ed enforcement; rotazione account macchina</td><td>Identity</td><td>24/07/2026</td><td>03/08/2026</td></tr><tr><td><code>TCK-V03</code></td><td>V-03</td><td>MFT-01</td><td>Patch MOVEit, ricerca webshell, rotazione credenziali</td><td>Amm./IT</td><td>24/07/2026</td><td>03/08/2026</td></tr><tr><td><code>TCK-V07</code></td><td>V-07</td><td>MAIL-EX-01</td><td>Aggiornamento Exchange e ricerca indicatori</td><td>Messaging</td><td>24/07/2026</td><td>03/08/2026</td></tr><tr><td><code>TCK-V01</code></td><td>V-01</td><td>APP-WEB-01</td><td>Aggiornamento Log4j, WAF e inventario Java</td><td>E-comm./IT</td><td>24/07/2026</td><td>03/08/2026</td></tr><tr><td><code>TCK-V02</code></td><td>V-02</td><td>FW-VPN-01</td><td>Hotfix PAN-OS, rotazione certificati e credenziali</td><td>Network</td><td>24/07/2026</td><td>03/08/2026</td></tr><tr><td><code>TCK-V04</code></td><td>V-04</td><td>RTR-EDGE-01</td><td>Disattivazione Web UI e aggiornamento IOS XE</td><td>Network</td><td>24/07/2026</td><td>03/08/2026</td></tr></tbody></table></div>
+
+    <h3>Fascia P2 — chiusura entro il 13 agosto 2026</h3>
+    <p>Per V-09 la messa in sicurezza deve precedere il progetto di sostituzione, stimato entro 90 giorni.</p>
+    <div class='table-wrap'><table class=''><thead><tr><th scope='col'>Ticket</th><th scope='col'>Vuln.</th><th scope='col'>Asset</th><th scope='col'>Intervento previsto</th><th scope='col'>Team</th><th scope='col'>Mitigazione</th><th scope='col'>Chiusura</th></tr></thead><tbody><tr><td><code>TCK-V05</code></td><td>V-05</td><td>WIKI-01</td><td>Aggiornamento Confluence, verifica amministratori, restrizione accesso</td><td>PMO / IT</td><td>26/07/2026</td><td>13/08/2026</td></tr><tr><td><code>TCK-V09</code></td><td>V-09</td><td>SRV-RDP-LEGACY</td><td>Rimozione RDP, VPN/MFA e avvio migrazione</td><td>Operations</td><td>26/07/2026</td><td>13/08/2026</td></tr></tbody></table></div>
+
+    <h3>Fascia P3 — chiusura entro il 6 settembre 2026</h3>
+    <p>Interventi nella normale finestra di manutenzione, grazie ai controlli che riducono la probabilità di sfruttamento.</p>
+    <div class='table-wrap'><table class=''><thead><tr><th scope='col'>Ticket</th><th scope='col'>Vuln.</th><th scope='col'>Asset</th><th scope='col'>Intervento previsto</th><th scope='col'>Team</th><th scope='col'>Mitigazione</th><th scope='col'>Chiusura</th></tr></thead><tbody><tr><td><code>TCK-V06</code></td><td>V-06</td><td>WS-HR-07</td><td>Patch Windows, blocco MSDT, regole ASR e formazione</td><td>Endpoint / HR</td><td>—</td><td>06/09/2026</td></tr><tr><td><code>TCK-V10</code></td><td>V-10</td><td>LNX-WEB-02</td><td>Aggiornamento OpenSSH, restrizione accessi e revisione chiavi</td><td>Web Team</td><td>—</td><td>06/09/2026</td></tr></tbody></table></div>
+  </section>
+
+  <section class="section" id="economia">
+    <div class="section-head">
+      <div><p class="section-number">07</p><h2>Analisi economica</h2></div>
+    </div>
+    <p class="lead">L’esposizione economica comprende fermo del servizio, ripristino, perdita o esfiltrazione dei dati, conseguenze contrattuali, sanzionatorie e reputazionali.</p>
+
+    <div class="chart" role="img" aria-label="Confronto per vulnerabilità tra esposizione economica e costo della remediation">
+      <h3>Esposizione economica e costo della soluzione</h3>
+      <div class="chart-legend">
+        <span class="legend-key">Esposizione</span>
+        <span class="legend-key cost">Costo remediation</span>
+      </div>
+      
+      <div class="bar-row">
+        <div class="bar-label"><strong>V-08</strong><span>DC-01</span></div>
+        <div class="bar-stack" aria-label="V-08: esposizione 1.200.000 €, costo 45.000 €">
+          <div class="bar exposure" style="width:100.0%"><span>1.200.000 €</span></div>
+          <div class="bar remediation" style="width:3.8%"><span>45.000 €</span></div>
+        </div>
+      </div>
+    
+      <div class="bar-row">
+        <div class="bar-label"><strong>V-03</strong><span>MFT-01</span></div>
+        <div class="bar-stack" aria-label="V-03: esposizione 900.000 €, costo 35.000 €">
+          <div class="bar exposure" style="width:75.0%"><span>900.000 €</span></div>
+          <div class="bar remediation" style="width:2.9%"><span>35.000 €</span></div>
+        </div>
+      </div>
+    
+      <div class="bar-row">
+        <div class="bar-label"><strong>V-07</strong><span>MAIL-EX-01</span></div>
+        <div class="bar-stack" aria-label="V-07: esposizione 620.000 €, costo 30.000 €">
+          <div class="bar exposure" style="width:51.7%"><span>620.000 €</span></div>
+          <div class="bar remediation" style="width:2.5%"><span>30.000 €</span></div>
+        </div>
+      </div>
+    
+      <div class="bar-row">
+        <div class="bar-label"><strong>V-01</strong><span>APP-WEB-01</span></div>
+        <div class="bar-stack" aria-label="V-01: esposizione 450.000 €, costo 18.000 €">
+          <div class="bar exposure" style="width:37.5%"><span>450.000 €</span></div>
+          <div class="bar remediation" style="width:1.5%"><span>18.000 €</span></div>
+        </div>
+      </div>
+    
+      <div class="bar-row">
+        <div class="bar-label"><strong>V-09</strong><span>SRV-RDP-LEGACY</span></div>
+        <div class="bar-stack" aria-label="V-09: esposizione 450.000 €, costo 80.000 €">
+          <div class="bar exposure" style="width:37.5%"><span>450.000 €</span></div>
+          <div class="bar remediation" style="width:6.7%"><span>80.000 €</span></div>
+        </div>
+      </div>
+    
+      <div class="bar-row">
+        <div class="bar-label"><strong>V-02</strong><span>FW-VPN-01</span></div>
+        <div class="bar-stack" aria-label="V-02: esposizione 430.000 €, costo 15.000 €">
+          <div class="bar exposure" style="width:35.8%"><span>430.000 €</span></div>
+          <div class="bar remediation" style="width:1.2%"><span>15.000 €</span></div>
+        </div>
+      </div>
+    
+      <div class="bar-row">
+        <div class="bar-label"><strong>V-04</strong><span>RTR-EDGE-01</span></div>
+        <div class="bar-stack" aria-label="V-04: esposizione 350.000 €, costo 20.000 €">
+          <div class="bar exposure" style="width:29.2%"><span>350.000 €</span></div>
+          <div class="bar remediation" style="width:1.7%"><span>20.000 €</span></div>
+        </div>
+      </div>
+    
+      <div class="bar-row">
+        <div class="bar-label"><strong>V-05</strong><span>WIKI-01</span></div>
+        <div class="bar-stack" aria-label="V-05: esposizione 250.000 €, costo 12.000 €">
+          <div class="bar exposure" style="width:20.8%"><span>250.000 €</span></div>
+          <div class="bar remediation" style="width:1.2%"><span>12.000 €</span></div>
+        </div>
+      </div>
+    
+      <div class="bar-row">
+        <div class="bar-label"><strong>V-10</strong><span>LNX-WEB-02</span></div>
+        <div class="bar-stack" aria-label="V-10: esposizione 180.000 €, costo 10.000 €">
+          <div class="bar exposure" style="width:15.0%"><span>180.000 €</span></div>
+          <div class="bar remediation" style="width:1.2%"><span>10.000 €</span></div>
+        </div>
+      </div>
+    
+      <div class="bar-row">
+        <div class="bar-label"><strong>V-06</strong><span>WS-HR-07</span></div>
+        <div class="bar-stack" aria-label="V-06: esposizione 155.000 €, costo 8.000 €">
+          <div class="bar exposure" style="width:12.9%"><span>155.000 €</span></div>
+          <div class="bar remediation" style="width:1.2%"><span>8.000 €</span></div>
+        </div>
+      </div>
+    
+    </div>
+
+    <div class='table-wrap'><table class=''><thead><tr><th scope='col'>Vuln.</th><th scope='col'>CVE</th><th scope='col'>Asset</th><th scope='col'>CVSS</th><th scope='col'>Prio.</th><th scope='col'>Esposizione</th><th scope='col'>Costo</th><th scope='col'>Beneficio netto</th><th scope='col'>Rapporto</th></tr></thead><tbody><tr><td>V-08</td><td><code>CVE-2020-1472</code></td><td>DC-01</td><td>10.0</td><td><span class='badge p1'>P1</span></td><td>1.200.000 €</td><td>45.000 €</td><td>1.155.000 €</td><td>25,7×</td></tr><tr><td>V-03</td><td><code>CVE-2023-34362</code></td><td>MFT-01</td><td>9.8</td><td><span class='badge p1'>P1</span></td><td>900.000 €</td><td>35.000 €</td><td>865.000 €</td><td>24,7×</td></tr><tr><td>V-07</td><td><code>CVE-2021-26855</code></td><td>MAIL-EX-01</td><td>9.8</td><td><span class='badge p1'>P1</span></td><td>620.000 €</td><td>30.000 €</td><td>590.000 €</td><td>19,7×</td></tr><tr><td>V-01</td><td><code>CVE-2021-44228</code></td><td>APP-WEB-01</td><td>10.0</td><td><span class='badge p1'>P1</span></td><td>450.000 €</td><td>18.000 €</td><td>432.000 €</td><td>24,0×</td></tr><tr><td>V-09</td><td><code>CVE-2019-0708</code></td><td>SRV-RDP-LEGACY</td><td>9.8</td><td><span class='badge p2'>P2</span></td><td>450.000 €</td><td>80.000 €</td><td>370.000 €</td><td>4,6×</td></tr><tr><td>V-02</td><td><code>CVE-2024-3400</code></td><td>FW-VPN-01</td><td>10.0</td><td><span class='badge p1'>P1</span></td><td>430.000 €</td><td>15.000 €</td><td>415.000 €</td><td>27,7×</td></tr><tr><td>V-04</td><td><code>CVE-2023-20198</code></td><td>RTR-EDGE-01</td><td>10.0</td><td><span class='badge p1'>P1</span></td><td>350.000 €</td><td>20.000 €</td><td>330.000 €</td><td>16,5×</td></tr><tr><td>V-05</td><td><code>CVE-2023-22515</code></td><td>WIKI-01</td><td>9.8</td><td><span class='badge p2'>P2</span></td><td>250.000 €</td><td>12.000 €</td><td>238.000 €</td><td>19,8×</td></tr><tr><td>V-10</td><td><code>CVE-2024-6387</code></td><td>LNX-WEB-02</td><td>8.1</td><td><span class='badge p3'>P3</span></td><td>180.000 €</td><td>10.000 €</td><td>170.000 €</td><td>17,0×</td></tr><tr><td>V-06</td><td><code>CVE-2022-30190</code></td><td>WS-HR-07</td><td>7.8</td><td><span class='badge p3'>P3</span></td><td>155.000 €</td><td>8.000 €</td><td>147.000 €</td><td>18,4×</td></tr><tr><td><strong>Totale</strong></td><td>10 vulnerabilità</td><td>10 asset</td><td>—</td><td>—</td><td><strong>4.985.000 €</strong></td><td><strong>273.000 €</strong></td><td><strong>4.712.000 €</strong></td><td><strong>17,3×</strong></td></tr></tbody></table></div>
+
+    <h3>Distribuzione per fascia di priorità</h3>
+    <div class='table-wrap'><table class=''><thead><tr><th scope='col'>Fascia</th><th scope='col'>N. vuln.</th><th scope='col'>Esposizione</th><th scope='col'>% esposizione</th><th scope='col'>Costo</th><th scope='col'>% costo</th><th scope='col'>Beneficio netto</th><th scope='col'>Rapporto</th></tr></thead><tbody><tr><td><span class='badge p1'>P1 — Immediata</span></td><td>6</td><td>3.950.000 €</td><td>79,2%</td><td>163.000 €</td><td>59,7%</td><td>3.787.000 €</td><td>23,2×</td></tr><tr><td><span class='badge p2'>P2 — Urgente</span></td><td>2</td><td>700.000 €</td><td>14,0%</td><td>92.000 €</td><td>33,7%</td><td>608.000 €</td><td>6,6×</td></tr><tr><td><span class='badge p3'>P3 — Pianificata</span></td><td>2</td><td>335.000 €</td><td>6,7%</td><td>18.000 €</td><td>6,6%</td><td>317.000 €</td><td>17,6×</td></tr><tr><td><strong>Totale</strong></td><td><strong>10</strong></td><td><strong>4.985.000 €</strong></td><td>100%</td><td><strong>273.000 €</strong></td><td>100%</td><td><strong>4.712.000 €</strong></td><td><strong>17,3×</strong></td></tr></tbody></table></div>
+
+    <div class="callout"><strong>Decisione economica.</strong> Tutte le dieci voci hanno un rapporto costo-beneficio favorevole. Anche l’intervento meno conveniente, V-09, evita 4,6 € di rischio per ogni euro speso.</div>
+  </section>
+
+  <section class="section" id="rischio-residuo">
+    <div class="section-head">
+      <div><p class="section-number">08</p><h2>Rischio residuo e raccomandazioni</h2></div>
+    </div>
+    <p class="lead">Il rischio zero non esiste. Dopo la remediation, il rischio residuo deve essere stimato, documentato e formalmente accettato dal risk owner.</p>
+    <div class='table-wrap'><table class=''><thead><tr><th scope='col'>Ambito</th><th scope='col'>Rischio prima</th><th scope='col'>Rischio residuo</th><th scope='col'>Motivazione</th></tr></thead><tbody><tr><td><strong>Perimetro di rete (V-02, V-04)</strong></td><td>Critico</td><td>Medio</td><td>I dispositivi restano esposti per funzione; il rischio futuro dipende dalla rapidità del patching.</td></tr><tr><td><strong>Identità e dominio (V-08)</strong></td><td>Critico</td><td>Medio</td><td>Il domain controller resta l’asset più sensibile e richiede separazione dei livelli amministrativi.</td></tr><tr><td><strong>Dati personali (V-03, V-06, V-07)</strong></td><td>Critico</td><td>Medio</td><td>Occorre accertare se lo sfruttamento sia già avvenuto prima della patch.</td></tr><tr><td><strong>Sistemi legacy (V-09)</strong></td><td>Alto</td><td>Alto fino alla migrazione, poi Basso</td><td>La patch non risolve l’obsolescenza della piattaforma.</td></tr><tr><td><strong>Fattore umano (V-06)</strong></td><td>Alto</td><td>Medio</td><td>Formazione e controlli riducono ma non eliminano il rischio.</td></tr></tbody></table></div>
+
+    <div class="two-col">
+      <div>
+        <h3>Raccomandazioni strutturali</h3>
+        <ul class="check-list">
+          <li>Definire un processo formale di vulnerability management con scansioni periodiche e SLA di remediation vincolanti.</li><li>Sottoscrivere le notifiche delle vulnerabilità sfruttate attivamente e usarle come criterio operativo di priorità.</li><li>Ridurre la superficie esposta: nessuna interfaccia amministrativa deve essere raggiungibile direttamente da Internet.</li><li>Far transitare ogni accesso remoto da VPN con autenticazione a più fattori.</li><li>Istituire un registro degli asset fuori supporto con un piano datato di dismissione o sostituzione.</li><li>Eseguire una nuova scansione di verifica al termine del piano e ripeterla con cadenza trimestrale.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Criteri di accettazione e chiusura</h3>
+        <ul class="check-list">
+          <li>Ogni ticket riporta intervento, data di esecuzione e nominativo dell’operatore.</li><li>Le evidenze richieste per ciascuna vulnerabilità sono state raccolte e archiviate.</li><li>Una nuova scansione conferma la chiusura di tutte le dieci vulnerabilità.</li><li>Il DPO ha formalizzato la valutazione sugli impatti relativi ai dati personali.</li><li>Il risk owner ha accettato per iscritto il rischio residuo.</li><li>Il Responsabile IT ha approvato la chiusura del piano.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout"><strong>Nota metodologica.</strong> I valori economici sono stime utili alla comparazione e alla prioritizzazione; non rappresentano importi contrattuali. I costi devono essere confermati tramite preventivo, soprattutto per la sostituzione del server legacy V-09.</div>
+  </section>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>Report SecOps · Vulnerability Assessment e piano di remediation</span>
+    <span>Versione 1.0 · 23 luglio 2026 · Uso interno</span>
+  </div>
+</footer>
+
+<script>
+  const navToggle = document.querySelector('.nav-toggle');
+  const topnav = document.getElementById('topnav');
+  navToggle.addEventListener('click', () => {
+    const open = topnav.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', String(open));
+  });
+
+  const cards = [...document.querySelectorAll('.vulnerability-card')];
+  const search = document.getElementById('searchVuln');
+  const buttons = [...document.querySelectorAll('[data-filter]')];
+  let activeFilter = 'all';
+
+  function applyFilters() {
+    const term = search.value.trim().toLowerCase();
+    cards.forEach(card => {
+      const matchesText = !term || card.dataset.search.includes(term);
+      const matchesPriority = activeFilter === 'all' || card.dataset.priority === activeFilter;
+      card.hidden = !(matchesText && matchesPriority);
+    });
+  }
+
+  search.addEventListener('input', applyFilters);
+  buttons.forEach(button => {
+    button.addEventListener('click', () => {
+      activeFilter = button.dataset.filter;
+      buttons.forEach(b => b.classList.toggle('active', b === button));
+      applyFilters();
+    });
+  });
+
+  const sections = [...document.querySelectorAll('main .section[id]')];
+  const navLinks = [...document.querySelectorAll('.topnav a')];
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(link => link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id));
+      }
+    });
+  }, { rootMargin: '-25% 0px -65% 0px' });
+  sections.forEach(section => observer.observe(section));
+</script>
+</body>
+</html>
